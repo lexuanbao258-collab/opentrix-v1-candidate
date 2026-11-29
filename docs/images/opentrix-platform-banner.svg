@@ -1,0 +1,43 @@
+<!-- SPDX-FileCopyrightText: 2026 TRICORE contributors
+     SPDX-License-Identifier: Apache-2.0
+     Clover artwork adapted from frontend/src/assets/opentrix-clover.svg. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" role="img" aria-labelledby="title">
+  <title id="title">OpenTrix Platform</title>
+  <defs>
+    <linearGradient id="background" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#102129"/>
+      <stop offset="1" stop-color="#123b3b"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0v32" fill="none" stroke="#7bc9b7" stroke-opacity=".11"/>
+    </pattern>
+    <linearGradient id="grid-fade">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".75" stop-color="#fff"/>
+    </linearGradient>
+    <mask id="grid-mask">
+      <rect x="580" width="620" height="280" fill="url(#grid-fade)"/>
+    </mask>
+  </defs>
+  <rect width="1200" height="280" rx="18" fill="url(#background)"/>
+  <rect width="1200" height="280" rx="18" fill="url(#grid)" mask="url(#grid-mask)"/>
+  <g transform="translate(72 96) scale(2.2)">
+    <rect width="40" height="40" rx="12" fill="#116e68"/>
+    <path d="M20 21c0 6 1 10 5 13" fill="none" stroke="#c4f3df" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M20 21C17 18 11 14 11 10c0-5 6-7 9-3 3-4 9-2 9 3 0 4-6 8-9 11Z" fill="#c4f3df"/>
+    <path d="M20 21C17 18 11 14 11 10c0-5 6-7 9-3 3-4 9-2 9 3 0 4-6 8-9 11Z" transform="rotate(120 20 21)" fill="#8fe3c2"/>
+    <path d="M20 21C17 18 11 14 11 10c0-5 6-7 9-3 3-4 9-2 9 3 0 4-6 8-9 11Z" transform="rotate(240 20 21)" fill="#a8ecd0"/>
+  </g>
+  <text x="192" y="159" fill="#f4faf9" font-family="system-ui, sans-serif" font-size="57" font-weight="650">OpenTrix Platform</text>
+  <g fill="none" stroke="#76cbbb" stroke-width="2">
+    <path d="M809 85h37l40 55h28m-105 55h37l40-55m120 0h66"/>
+    <rect x="781" y="71" width="28" height="28" rx="6" fill="#1d5450"/>
+    <rect x="781" y="181" width="28" height="28" rx="6" fill="#1d5450"/>
+    <rect x="914" y="105" width="92" height="70" rx="12" fill="#163b3e"/>
+    <rect x="1072" y="117" width="62" height="46" rx="9" fill="#1d5450"/>
+  </g>
+  <g fill="none" stroke="#c4f3df" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m949 129-11 11 11 11m22-22 11 11-11 11m-8-27-6 32"/>
+    <path d="M1091 134h24m-24 12h24"/>
+  </g>
+</svg>
