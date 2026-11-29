@@ -1,62 +1,212 @@
-# OpenTrix
+<!--
+SPDX-FileCopyrightText: 2026 TRICORE contributors
+SPDX-License-Identifier: Apache-2.0
+-->
 
-> **Language / Ngôn ngữ:** [English](#en) · [Tiếng Việt](#vi)
-
----
+![OpenTrix Platform banner](docs/images/opentrix-platform-banner.svg)
 
 <a id="en"></a>
 
-## OpenTrix Platform candidate
+# OpenTrix Platform
 
-**OpenTrix is a developer-first, API-first, self-hosted, open-source enterprise application foundation.** You describe
-an internal business application (roles, records, validation, an approval workflow, audit) in one JSON manifest. The
-Platform serves it through a versioned REST API with identity verification, per-application roles, `own`/`all`
-permissions, separation of duties, optimistic concurrency and an append-only audit trail. Applications are clients of
-that API; they never touch the Platform database.
+Open-source, self-hosted platform for building internal business applications from JSON manifests and a versioned REST API.
 
-> **Status: a competition-ready, self-hosted demonstration candidate. It is not a production-certified system** and it
-> has no upstream approval. Evaluate it locally with synthetic data. Known limitations are listed in
-> [SECURITY-LIMITATIONS.md](docs/candidate/SECURITY-LIMITATIONS.md).
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-107269)](LICENSE)
+[![Release: 2026.11 RC1](https://img.shields.io/badge/release-2026.11%20RC1-107269)](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/tag/candidate-2026.11-rc1)
+[![Java 21](https://img.shields.io/badge/Java-21-344a58)](backend/build.gradle)
+[![Spring Boot 3.5.16](https://img.shields.io/badge/Spring%20Boot-3.5.16-344a58)](backend/build.gradle)
+[![CI on main](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/actions/workflows/ci.yml?query=branch%3Amain)
 
-| Repository | Pinned commit | What it demonstrates |
+[Documentation](#documentation) · [Quickstart](#quick-start) · [API Reference](docs/api/openapi-v1.json) · [Releases](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases)
+
+**Language / Ngôn ngữ** · [English](#en) · [Tiếng Việt](#tiếng-việt) · [Legacy Portal / Lịch sử upstream](#legacy-opentrix-demo-upstream-historical)
+
+## What is OpenTrix?
+
+An application manifest declares entities, validation, roles and workflows. The Platform registers that manifest and enforces its rules when users or machine identities call `/api/v1/apps`. Each application supplies its own interface and works with records through the API.
+
+[RC1](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/tag/candidate-2026.11-rc1) is a source-only pre-release for local demonstration with synthetic data. See [Known Limitations](#known-limitations) for its production and security scope.
+
+## Core Capabilities
+
+| Capability | What RC1 provides |
+| --- | --- |
+| Manifest registration | Schema validation, versioned application registration and additive manifest upgrades |
+| Identity and authorization | Keycloak OIDC, user and machine identities, application roles, `own`/`all` record scope and separation of duties |
+| Records | Validated CRUD, paginated reads, search and optimistic version checks for writes |
+| Workflow | Manifest-defined states, transitions, permitted actions and transition history |
+| Audit | Append-only audit events under runtime privileges, with redaction of marked fields in audit payloads |
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    ESM["OpenTrix ESM<br/>React + Node BFF"] -->|HTTPS| Caddy["Caddy ingress"]
+    CLI["OpenTrix Procurement<br/>Python CLI"] -->|HTTPS| Caddy
+    Caddy --> API["OpenTrix Platform<br/>REST /api/v1/apps"]
+    API --> DB[("PostgreSQL<br/>opentrix_platform")]
+    ESM -->|OIDC sign-in| IdP["Keycloak"]
+    CLI -->|Client credentials| IdP
+    API -->|OIDC discovery and JWKS| IdP
+```
+
+The diagram shows the Platform demo path. ESM and Procurement communicate with the Platform over HTTPS, and database access belongs to the Platform backend. The **Legacy Portal** in `frontend/` and `portal-bff/` serves the upstream IT Helpdesk through its own routes and schema. See the [Platform architecture](docs/candidate/ARCHITECTURE.md) and [historical upstream overview](#legacy-opentrix-demo-upstream-historical).
+
+## Example Applications
+
+| Application | Demonstrates | RC1 source |
 | --- | --- | --- |
-| Platform | Runtime [f401b6e](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/commit/f401b6e79930a1386e71e92a91ae6a909cfa1e59); deployment [179d61d](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/commit/179d61d31069ce1a1bf246f35722d3a66cad0a93); M6.3 docs [621c329](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/commit/621c32999668203f40363009aabe83ec66287c37) | Identity, application registry, records, workflow, audit, manifests |
-| [ESM](https://github.com/lexuanbao258-collab/opentrix-enterprise-demo/tree/479d4e7a8f44f91a7c45a9265bd3f1a1407ea1f3) | Application `7b191c5`; M6.3 docs `479d4e7` | IT Helpdesk and HR Leave in one React + Node BFF application |
-| Procurement | Application `f867777`; M6.3 docs `33a8bbf` | Independent Python CLI distributed by its owner |
+| [OpenTrix ESM](https://github.com/lexuanbao258-collab/opentrix-enterprise-demo) | IT Helpdesk queues and ticket workflows, plus HR Leave requests, manager approval and audit in one React UI with a Node BFF | [ESM release](https://github.com/lexuanbao258-collab/opentrix-enterprise-demo/releases/tag/candidate-2026.11-rc1) · `e1d6025` |
+| [OpenTrix Procurement](https://github.com/lexuanbao258-collab/opentrix-procurement-demo) | Internal purchase requests, approvals and audit via an independent Python CLI using machine identities | [Procurement release](https://github.com/lexuanbao258-collab/opentrix-procurement-demo/releases/tag/candidate-2026.11-rc1) · `70ec5a6` |
 
-The two ESM modules and Procurement ran on the frozen runtime with **0 changed Platform runtime files**.
+![Vietnamese ESM interface showing the IT Helpdesk agent queue](https://raw.githubusercontent.com/lexuanbao258-collab/opentrix-enterprise-demo/7b191c509d671af22089756dc18c4f3e94e8d3eb/docs/evidence/m62/after/desktop-it-agent-queue.png)
 
-### Documentation
+*OpenTrix ESM contributors, M6.2 (`7b191c5`), 1280 × 800, synthetic data. [Screenshot evidence](https://github.com/lexuanbao258-collab/opentrix-enterprise-demo/blob/7b191c509d671af22089756dc18c4f3e94e8d3eb/docs/evidence/M62-evidence.md).*
 
-| I want to... | Read |
+## Quick Start
+
+Use Git, a POSIX shell (Git Bash on Windows), and Docker with Linux containers and Compose 2.24.4+. For ESM, use Node.js 22.12+ and OpenSSL. For Procurement, use Python 3.10+. See the [setup and host requirements](docs/candidate/QUICKSTART.md#1-environment).
+
+```bash
+git clone https://github.com/lexuanbao258-collab/opentrix-v1-candidate.git
+cd opentrix-v1-candidate
+git checkout --detach 89f17a75df50cd84f7ede9cb095130bcfadc8516
+```
+
+1. Follow the [RC1 Quickstart](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/download/candidate-2026.11-rc1/QUICKSTART.md) to run the ESM browser demo or the Procurement CLI with the pinned application commits.
+2. Confirm that Keycloak is healthy and the manifest registration job has completed. For API requests, use `localhost` and trust the local Caddy CA. See [health and verification commands](docs/candidate/QUICKSTART.md#7-health-and-verification-commands).
+3. Use the [RC1 demo guide](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/download/candidate-2026.11-rc1/DEMO.md) to exercise a workflow end to end.
+
+## Technology Stack
+
+| Layer | RC1 versions and components |
 | --- | --- |
-| Understand the product, scope and status | [docs/candidate/README.md](docs/candidate/README.md) |
-| Install and verify it | [Quick Start](docs/candidate/QUICKSTART.md) |
-| Build a new application from the public contract | [Developer guide](docs/candidate/DEVELOPER-GUIDE.md) |
-| Call the API and handle failures safely | [API guide](docs/candidate/API-GUIDE.md) and [`openapi-v1.json`](docs/api/openapi-v1.json) |
-| See the diagrams (context, containers, modules, flows, ERD, topology) | [Architecture](docs/candidate/ARCHITECTURE.md) |
-| Know what is not protected | [Security and limitations](docs/candidate/SECURITY-LIMITATIONS.md) |
-| See the evidence behind the claims | [Validation summary](docs/candidate/VALIDATION.md) |
-| Read the binding design decisions | [ADR-C001](docs/08-decisions/ADR-C001-candidate-platform-baseline.md) (status PROPOSED, candidate only) |
-| See what remains before a release | [M6.4 integration plan](docs/06-deployment/m64-release-integration-plan.md) |
+| Platform API | Java 21, Spring Boot 3.5.16, Gradle 8.14.3 |
+| Persistence | PostgreSQL 17.11, Flyway, JDBC |
+| Identity | Keycloak 26.8.0, OpenID Connect |
+| Local deployment | Docker Compose 2.24.4+, Caddy 2.10.2 with a local CA |
+| Example clients | ESM with React 19, TypeScript and a Node.js BFF. Procurement with the Python standard library |
 
-### Candidate-specific paths
+## Project Structure
 
-| Path | Content |
+| Path | Purpose |
 | --- | --- |
-| `backend/src/main/java/com/tricore/dxos/platform/` | Platform module: `api`, `records`, `manifest`, `registry`, `security` |
-| `backend/src/main/resources/db/platform/` | Flyway migrations V1 to V3 (schema `opentrix_platform`) |
-| `backend/src/main/resources/platform/app-manifest.schema.json` | Manifest format `candidate-v1` |
-| `apps/it-helpdesk/app.json`, `apps/hr-leave/app.json` | Example manifests (IT Helpdesk 1.0.0, HR Leave 1.1.0) |
-| `clients/opentrix-cli/` | Minimal Node client for the Platform API |
-| `infra/compose.demo.yml`, `infra/keycloak/` | Demo stack, including `platform-migrate` and the Keycloak realm |
+| [`backend/…/platform/`](backend/src/main/java/com/tricore/dxos/platform/) | Platform API, manifest validation, registry, records and access control |
+| [`backend/…/db/platform/`](backend/src/main/resources/db/platform/) | Flyway migrations for `opentrix_platform` |
+| [`apps/`](apps/) · [manifest schema](backend/src/main/resources/platform/app-manifest.schema.json) | Example manifests and the `candidate-v1` schema |
+| [`clients/opentrix-cli/`](clients/opentrix-cli/) | Minimal Node.js API client |
+| [`infra/`](infra/) | Compose, Keycloak and local ingress configuration |
+| [`docs/candidate/`](docs/candidate/) · [`docs/api/`](docs/api/) | Platform documentation and OpenAPI contract |
+| [`frontend/`](frontend/) · [`portal-bff/`](portal-bff/) | Upstream Legacy Portal UI and Spring Boot BFF |
 
-### Relationship with upstream
+## Documentation
 
-This repository started from upstream `main@e7cd26a` and keeps its history, copyright notices and licence. The legacy
-IT Helpdesk demo and its documentation are still here and are **not** exposed through the Platform. Upstream ADRs are not
-edited; ADR-C001 section 6 records which ones the candidate does not follow. Candidate milestones carry no upstream
-approval. Authorship and AI assistance are disclosed in [NOTICE](NOTICE).
+- [Platform overview](docs/candidate/README.md), [architecture](docs/candidate/ARCHITECTURE.md) and [candidate baseline ADR](docs/08-decisions/ADR-C001-candidate-platform-baseline.md)
+- [Developer guide](docs/candidate/DEVELOPER-GUIDE.md), [API guide](docs/candidate/API-GUIDE.md) and [OpenAPI v1 reference](docs/api/openapi-v1.json)
+- [Local setup and troubleshooting](docs/candidate/QUICKSTART.md), [security and limitations](docs/candidate/SECURITY-LIMITATIONS.md) and [validation evidence](docs/candidate/VALIDATION.md)
+
+## Testing and Validation
+
+The [RC1 release notes](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/tag/candidate-2026.11-rc1) record 109 focused Platform checks, ESM unit and Playwright coverage, and 12 live Procurement checks plus restart persistence. Both applications ran with zero changes to the frozen Platform runtime at [`f401b6e`](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/commit/f401b6e79930a1386e71e92a91ae6a909cfa1e59). See the [recorded RC1 CI run](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/actions/runs/45996438985), [release checksums](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/download/candidate-2026.11-rc1/SHA256SUMS) and [milestone evidence](docs/candidate/VALIDATION.md).
+
+## Known Limitations
+
+- One organization per deployment. The demo uses loopback, Keycloak development mode, a local CA and in-memory ESM sessions. The Platform demo path has no rate limiting.
+- Manifest evolution is additive. Audit redaction applies to audit payloads. Record visibility follows application and record permissions.
+- Live release validation used Windows 11, Docker Desktop and Chromium. Independent security and load testing, high availability and tested backup and restore remain outside the verified scope.
+
+Use synthetic data. See the [full threat model and limitations](docs/candidate/SECURITY-LIMITATIONS.md).
+
+## Contributing
+
+Follow the [contribution guide](CONTRIBUTING.md) for owner review, SPDX/REUSE, AI disclosure and secrets handling. Use the [security reporting policy](SECURITY.md) for vulnerabilities. Keep contributions within the candidate's frozen runtime scope.
+
+## License and Attribution
+
+Copyright © 2026 TRICORE contributors. Source is licensed under the [Apache License 2.0](LICENSE). Third-party components retain their own terms. See [NOTICE](NOTICE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+This independent candidate descends from [upstream `e7cd26a`](https://github.com/tricore-opentrix/opentrix/tree/e7cd26a6eac38bbd15ed5855ca1d5259b287b65d) and carries no upstream approval. The candidate manifest frame adapts Phan Hai Yen's Apache-2.0 work at `1ec99ad`. [NOTICE](NOTICE) and the [RC1 release notes](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/tag/candidate-2026.11-rc1) document authorship and AI assistance. Upstream history and copyright notices are preserved. See the [historical Legacy Portal README](#legacy-opentrix-demo-upstream-historical).
+
+---
+
+## Tiếng Việt
+
+[Tài liệu](#tài-liệu) · [Chạy nhanh](#chạy-nhanh) · [Tham chiếu API](docs/api/openapi-v1.json) · [Bản phát hành](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases) · [English](#en)
+
+### OpenTrix là gì?
+
+OpenTrix Platform là nền tảng mã nguồn mở tự lưu trữ để xây dựng ứng dụng nghiệp vụ nội bộ. Manifest JSON khai báo thực thể, quy tắc kiểm tra dữ liệu, vai trò và quy trình. Platform đăng ký manifest và thực thi các quy tắc qua REST API có phiên bản tại `/api/v1/apps`. Mỗi ứng dụng tự cung cấp giao diện và thao tác bản ghi qua API.
+
+[RC1](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/tag/candidate-2026.11-rc1) là bản tiền phát hành chỉ phân phối mã nguồn để trình diễn cục bộ với dữ liệu tổng hợp. Xem [giới hạn](#giới-hạn-đã-biết) về phạm vi kiểm chứng và vận hành.
+
+### Năng lực cốt lõi
+
+| Năng lực | Phạm vi RC1 |
+| --- | --- |
+| Đăng ký manifest | Kiểm tra schema, đăng ký ứng dụng theo phiên bản và nâng cấp manifest theo hướng bổ sung |
+| Định danh và phân quyền | Keycloak OIDC, danh tính người dùng và máy, vai trò theo ứng dụng, quyền bản ghi `own`/`all` và phân tách nhiệm vụ |
+| Bản ghi | CRUD có kiểm tra dữ liệu, phân trang, tìm kiếm và kiểm soát phiên bản khi ghi |
+| Quy trình | Trạng thái, bước chuyển, thao tác được phép và lịch sử chuyển trạng thái theo manifest |
+| Nhật ký kiểm toán | Quyền runtime chỉ cho phép đọc và thêm sự kiện. Trường đánh dấu nhạy cảm được che trong dữ liệu audit |
+
+### Kiến trúc hệ thống
+
+ESM và Procurement gọi Platform qua HTTPS. Backend Spring Boot truy cập schema `opentrix_platform` trên PostgreSQL và dùng Keycloak để xác thực. **Legacy Portal** trong `frontend/` và `portal-bff/` phục vụ IT Helpdesk kế thừa qua tuyến API và schema riêng. Xem [sơ đồ hệ thống](#system-architecture), [tài liệu kiến trúc](docs/candidate/ARCHITECTURE.md) và [tổng quan Legacy Portal](#tổng-quan).
+
+### Ứng dụng ví dụ
+
+| Ứng dụng | Nghiệp vụ | Mã nguồn RC1 |
+| --- | --- | --- |
+| [OpenTrix ESM](https://github.com/lexuanbao258-collab/opentrix-enterprise-demo) | Hàng đợi và quy trình phiếu IT Helpdesk, yêu cầu nghỉ phép, duyệt và kiểm toán HR Leave | [Bản phát hành ESM](https://github.com/lexuanbao258-collab/opentrix-enterprise-demo/releases/tag/candidate-2026.11-rc1) · `e1d6025` |
+| [OpenTrix Procurement](https://github.com/lexuanbao258-collab/opentrix-procurement-demo) | Yêu cầu mua sắm nội bộ, phê duyệt và kiểm toán qua CLI Python dùng danh tính máy | [Bản phát hành Procurement](https://github.com/lexuanbao258-collab/opentrix-procurement-demo/releases/tag/candidate-2026.11-rc1) · `70ec5a6` |
+
+[Ảnh hàng đợi IT Helpdesk ở trên](#example-applications) chụp từ ESM M6.2 (`7b191c5`) với dữ liệu tổng hợp.
+
+### Chạy nhanh
+
+Cần Git, shell POSIX (Git Bash trên Windows), Docker chạy Linux container và Compose 2.24.4 trở lên. ESM cần Node.js 22.12 trở lên và OpenSSL. Procurement cần Python 3.10 trở lên. Xem [yêu cầu môi trường](docs/candidate/QUICKSTART.md#1-environment).
+
+1. [Clone Platform và checkout đúng commit RC1](#quick-start).
+2. Dùng [Quickstart của RC1](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/download/candidate-2026.11-rc1/QUICKSTART.md) để chạy ESM trên trình duyệt hoặc CLI Procurement với commit ứng dụng đã ghim.
+3. [Kiểm tra Keycloak và bước đăng ký manifest](docs/candidate/QUICKSTART.md#7-health-and-verification-commands). Khi gọi API, dùng `localhost` và CA cục bộ của Caddy. Thử một quy trình đầy đủ theo [hướng dẫn demo RC1](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/download/candidate-2026.11-rc1/DEMO.md).
+
+### Công nghệ
+
+Platform dùng Java 21, Spring Boot 3.5.16 và Gradle 8.14.3. PostgreSQL 17.11 lưu dữ liệu qua JDBC và Flyway quản lý migration. Bản demo dùng Keycloak 26.8.0, Docker Compose 2.24.4 trở lên và Caddy 2.10.2. ESM dùng React 19, TypeScript và Node.js BFF. Procurement dùng thư viện chuẩn Python.
+
+### Cấu trúc dự án
+
+- [`backend/…/platform/`](backend/src/main/java/com/tricore/dxos/platform/) chứa lõi Platform và [`backend/…/db/platform/`](backend/src/main/resources/db/platform/) chứa migration của Platform.
+- [`apps/`](apps/) chứa manifest mẫu, [`clients/opentrix-cli/`](clients/opentrix-cli/) chứa client Node.js và [`infra/`](infra/) chứa cấu hình demo.
+- [`docs/candidate/`](docs/candidate/) chứa tài liệu Platform và [`docs/api/`](docs/api/) chứa hợp đồng OpenAPI. [`frontend/`](frontend/) và [`portal-bff/`](portal-bff/) chứa Legacy Portal.
+
+### Tài liệu
+
+- [Tổng quan Platform](docs/candidate/README.md), [kiến trúc](docs/candidate/ARCHITECTURE.md) và [ADR của candidate](docs/08-decisions/ADR-C001-candidate-platform-baseline.md)
+- [Hướng dẫn phát triển](docs/candidate/DEVELOPER-GUIDE.md), [hướng dẫn API](docs/candidate/API-GUIDE.md) và [hợp đồng OpenAPI v1](docs/api/openapi-v1.json)
+- [Thiết lập và xử lý lỗi cục bộ](docs/candidate/QUICKSTART.md), [bảo mật và giới hạn](docs/candidate/SECURITY-LIMITATIONS.md) và [bằng chứng kiểm chứng](docs/candidate/VALIDATION.md)
+
+### Kiểm thử và kiểm chứng
+
+[Ghi chú RC1](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/tag/candidate-2026.11-rc1) ghi nhận 109 kiểm thử Platform chọn lọc, kết quả unit test và Playwright của ESM, 12 kiểm thử live Procurement và kiểm tra dữ liệu sau restart. Hai ứng dụng chạy với 0 thay đổi runtime Platform đã đóng băng tại `f401b6e`. Xem [CI của RC1](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/actions/runs/45996438985), [checksum phát hành](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/download/candidate-2026.11-rc1/SHA256SUMS) và [bằng chứng theo mốc](docs/candidate/VALIDATION.md).
+
+### Giới hạn đã biết
+
+- Mỗi triển khai phục vụ một tổ chức. Demo chạy trên loopback, dùng Keycloak ở chế độ phát triển, CA cục bộ và phiên ESM trong bộ nhớ. Tuyến demo Platform chưa giới hạn tần suất.
+- Manifest chỉ hỗ trợ nâng cấp theo hướng bổ sung. Việc che dữ liệu nhạy cảm áp dụng cho dữ liệu audit. Quyền ứng dụng và bản ghi quyết định ai được đọc bản ghi.
+- Kiểm chứng live dùng Windows 11, Docker Desktop và Chromium. Kiểm thử bảo mật độc lập, kiểm thử tải, tính sẵn sàng cao và quy trình sao lưu, khôi phục đã kiểm chứng nằm ngoài phạm vi.
+
+Chỉ dùng dữ liệu tổng hợp. Xem [mô hình đe dọa và danh sách giới hạn đầy đủ](docs/candidate/SECURITY-LIMITATIONS.md).
+
+### Đóng góp
+
+Theo [hướng dẫn đóng góp](CONTRIBUTING.md) về owner review, SPDX/REUSE, công bố hỗ trợ AI và bảo vệ bí mật. Báo cáo lỗ hổng theo [chính sách bảo mật](SECURITY.md). Tuân thủ phạm vi đóng băng runtime của candidate.
+
+### Giấy phép và ghi công
+
+Bản quyền © 2026 TRICORE contributors. Mã nguồn theo [Apache License 2.0](LICENSE). Thành phần bên thứ ba giữ điều khoản riêng. Xem [NOTICE](NOTICE) và [thông báo bên thứ ba](THIRD-PARTY-NOTICES.md).
+
+Candidate độc lập phát triển từ [upstream `e7cd26a`](https://github.com/tricore-opentrix/opentrix/tree/e7cd26a6eac38bbd15ed5855ca1d5259b287b65d) và chưa có phê duyệt upstream. Khung manifest kế thừa phần việc của Phan Hai Yen tại `1ec99ad` theo Apache-2.0. [NOTICE](NOTICE) và [ghi chú RC1](https://github.com/lexuanbao258-collab/opentrix-v1-candidate/releases/tag/candidate-2026.11-rc1) ghi rõ tác giả và phần hỗ trợ AI. Lịch sử và bản quyền upstream được giữ nguyên trong [phần Legacy Portal bên dưới](#legacy-opentrix-demo-upstream-historical).
 
 ---
 
